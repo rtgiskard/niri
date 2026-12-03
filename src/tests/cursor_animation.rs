@@ -897,6 +897,13 @@ fn pending_cursor_capture(window_source: bool) {
         );
     }
 
+    // Powering off the displays stops display-only animation, while capture still needs
+    // redraws until its pending frame receives damage.
+    f.niri().monitors_active = false;
+    redraw(&mut f);
+    assert_eq!(animation_flags(&mut f), [true, false]);
+    f.niri().monitors_active = true;
+
     f.niri().pointer_visibility = PointerVisibility::Hidden;
     if window_source {
         f.niri_state().do_action(

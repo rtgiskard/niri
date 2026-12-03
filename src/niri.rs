@@ -5224,7 +5224,7 @@ impl Niri {
     }
 
     /// Whether this output has a consumer for successive frames of the named cursor image.
-    fn cursor_animation_needed(&self, output: &Output) -> bool {
+    fn cursor_animation_needed(&self, output: &Output, display_active: bool) -> bool {
         let scale = Scale::from(output.current_scale().fractional_scale());
         let RenderCursor::Named { cursor } = self
             .cursor_manager
@@ -5249,7 +5249,7 @@ impl Niri {
 
         // Display, embedded imagecopy, and PipeWire cursors all honor pointer visibility.
         // Screenshots can explicitly include a hidden image, but take only a single frame.
-        if !self.pointer_visibility.is_visible() {
+        if !display_active || !self.pointer_visibility.is_visible() {
             return false;
         }
 
@@ -5290,10 +5290,10 @@ impl Niri {
         self.update_render_elements(Some(output));
 
         let monitors_active = self.monitors_active && backend.is_active();
+        let cursor_animation_needed = self.cursor_animation_needed(output, monitors_active);
 
         let mut res = RenderResult::Skipped;
         if monitors_active {
-            let cursor_animation_needed = self.cursor_animation_needed(output);
             let state = self.output_state.get_mut(output).unwrap();
             state.unfinished_animations_remain = self.layout.are_animations_ongoing(Some(output));
             state.unfinished_animations_remain |=
@@ -5316,9 +5316,9 @@ impl Niri {
             // Render.
             res = backend.render(self, output, target_presentation_time);
         } else {
-            // Keep estimated VBlank timer from queueing unnecessary redraws during animations.
+            // Only pending cursor captures need animation redraws without an active display.
             let state = self.output_state.get_mut(output).unwrap();
-            state.unfinished_animations_remain = false;
+            state.unfinished_animations_remain = cursor_animation_needed;
         }
 
         // If we didn't submit, queue the estimated timer to fire at the predicted time.
