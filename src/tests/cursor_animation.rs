@@ -947,6 +947,7 @@ fn egl_hidden_cursor_remains_toggleable_in_screenshots() {
                 screenshots,
                 output.clone(),
                 false,
+                true,
                 None
             ));
             let (_, without_pointer) = state.niri.screenshot_ui.capture(renderer).unwrap();
@@ -963,7 +964,7 @@ fn egl_hidden_cursor_remains_toggleable_in_screenshots() {
             assert!(state
                 .niri
                 .screenshot_ui
-                .open(renderer, screenshots, output, false, None));
+                .open(renderer, screenshots, output, false, true, None));
             let (_, without_pointer) = state.niri.screenshot_ui.capture(renderer).unwrap();
             state.niri.screenshot_ui.toggle_pointer();
             let (_, with_pointer) = state.niri.screenshot_ui.capture(renderer).unwrap();
